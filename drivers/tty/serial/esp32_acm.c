@@ -38,6 +38,8 @@
 
 static const struct of_device_id esp32s3_acm_dt_ids[] = {
 	{
+		.compatible = "esp,esp32s31-acm",
+	}, {
 		.compatible = "esp,esp32s3-acm",
 	}, { /* sentinel */ }
 };

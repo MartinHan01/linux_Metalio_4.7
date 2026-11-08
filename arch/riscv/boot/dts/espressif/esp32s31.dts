@@ -25,7 +25,8 @@
 		ethernet0 = &emac;
 		i2c0 = &i2c0;
 		mmc0 = &sdmmc;
-		serial0 = &uart0;
+		serial0 = &usb_jtag_serial;
+		serial1 = &uart0;
 	};
 
 	xtal_clk: clock-xtal {
@@ -36,7 +37,7 @@
 
 	chosen {
 		bootargs =
-		"earlycon=sbi console=ttyS0 root=mtd:rootfs rootfstype=cramfs ro swiotlb=128";
+		"earlycon=esp32s3acm,mmio32,0x20391000 console=ttyS0 console=ttyS1 console=ttyGS0 root=mtd:rootfs rootfstype=cramfs ro swiotlb=128";
 	};
 
 	cpus {
@@ -117,10 +118,23 @@
 		/*
 		 * USB-Serial/JTAG. A syscon because its PHY configuration register
 		 * also holds the GPIO33/34 pad enable, which pinctrl clears.
+		 * "simple-mfd" exposes the CDC-ACM endpoint as a child serial
+		 * device; the parent stays a syscon for pinctrl.
 		 */
 		usb_jtag: syscon@20391000 {
-			compatible = "esp,esp32s31-usb-serial-jtag", "syscon";
+			compatible = "esp,esp32s31-usb-serial-jtag", "simple-mfd", "syscon";
 			reg = <0x20391000 0x1000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+
+			usb_jtag_serial: serial@20391000 {
+				compatible = "esp,esp32s31-acm", "esp,esp32s3-acm";
+				reg = <0x20391000 0x1000>;
+				interrupt-parent = <&intmtx>;
+				interrupts = <2 IRQ_TYPE_LEVEL_HIGH>;
+				status = "okay";
+			};
 		};
 
 		pinctrl: pinctrl@20582000 {
@@ -218,6 +232,17 @@
 			/* ETS_GPIO_INTR0..1_SOURCE = 61..62, one per bank */
 			interrupts = <61 IRQ_TYPE_LEVEL_HIGH>,
 				     <62 IRQ_TYPE_LEVEL_HIGH>;
+
+			/*
+			 * Metalio USB-C analog switch: high routes the
+			 * connector to the USB-Serial/JTAG PHY (GPIO33/34).
+			 */
+			ana_sw_usj: ana-sw-usj {
+				gpio-hog;
+				gpios = <36 GPIO_ACTIVE_HIGH>;
+				output-high;
+				line-name = "ana-sw-usj";
+			};
 		};
 
 		sdmmc: mmc@20342000 {
