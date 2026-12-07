@@ -320,6 +320,19 @@ config SAMPLE_HUNG_TASK
 	  Reading these files with multiple processes triggers hung task
 	  detection by holding locks for a long time (256 seconds).
 
+config SAMPLE_CHARDEV
+	tristate "Simple character device sample driver"
+	help
+	  Build a simple character device driver that demonstrates
+	  alloc_chrdev_region(), cdev_init()/cdev_add(),
+	  class_create() and device_create().
+
+	  When built-in or loaded, the driver registers /dev/chardev,
+	  which can be exercised from user space with:
+
+	      cat /dev/chardev
+	      echo hello > /dev/chardev
+
 source "samples/rust/Kconfig"
 
 source "samples/damon/Kconfig"
