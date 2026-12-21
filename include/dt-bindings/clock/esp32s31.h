@@ -54,7 +54,17 @@
 #define ESP_S31_CLK_SYS		20
 /* High-performance APB clock derived from the system clock */
 #define ESP_S31_CLK_APB		21
+/* LEDC0 APB bus clock (HP_SYS_CLKRST LEDC_CTRL0) */
+#define ESP_S31_CLK_LEDC0_APB	22
+/* LEDC0 module clock, source mux (HP_SYS_CLKRST LEDC_CTRL0) */
+#define ESP_S31_CLK_LEDC0	23
+/* LEDC1 APB bus clock (HP_SYS_CLKRST LEDC_CTRL0) */
+#define ESP_S31_CLK_LEDC1_APB	24
+/* LEDC1 module clock, source mux (HP_SYS_CLKRST LEDC_CTRL0) */
+#define ESP_S31_CLK_LEDC1	25
+/* Fixed 80 MHz PLL output used by LEDC */
+#define ESP_S31_CLK_PLL_F80M	26
 
-#define ESP_S31_CLK_NUM		22
+#define ESP_S31_CLK_NUM		27
 
 #endif /* ESP32S31_CLOCK_H */

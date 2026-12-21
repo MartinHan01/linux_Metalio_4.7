@@ -593,5 +593,22 @@
 #define ESP_FUNC_S31_PCNT1_U3_CTRL_CH1_ID		38
 /* SDMMC slot 0 reaches GPIO20-25 through the CNNT dedicated pad path. */
 #define ESP_FUNC_S31_SDMMC_ID				39
+/* LEDC0/1 low-speed PWM outputs, routed through the GPIO matrix. */
+#define ESP_FUNC_S31_LEDC0_CH0_ID			40
+#define ESP_FUNC_S31_LEDC0_CH1_ID			41
+#define ESP_FUNC_S31_LEDC0_CH2_ID			42
+#define ESP_FUNC_S31_LEDC0_CH3_ID			43
+#define ESP_FUNC_S31_LEDC0_CH4_ID			44
+#define ESP_FUNC_S31_LEDC0_CH5_ID			45
+#define ESP_FUNC_S31_LEDC0_CH6_ID			46
+#define ESP_FUNC_S31_LEDC0_CH7_ID			47
+#define ESP_FUNC_S31_LEDC1_CH0_ID			48
+#define ESP_FUNC_S31_LEDC1_CH1_ID			49
+#define ESP_FUNC_S31_LEDC1_CH2_ID			50
+#define ESP_FUNC_S31_LEDC1_CH3_ID			51
+#define ESP_FUNC_S31_LEDC1_CH4_ID			52
+#define ESP_FUNC_S31_LEDC1_CH5_ID			53
+#define ESP_FUNC_S31_LEDC1_CH6_ID			54
+#define ESP_FUNC_S31_LEDC1_CH7_ID			55
 
 #endif /* ESP32S31_IOMUX_H */

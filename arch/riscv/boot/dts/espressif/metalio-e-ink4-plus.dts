@@ -231,6 +231,16 @@
 					bias-disable;
 					drive-strength = <20>;
 				};
+
+				/* Metalio frontlight: GPIO6 cool, GPIO7 warm (YX6016N). */
+				frontlight_pins: frontlight-pins {
+					pinmux =
+						<ESP_PINMUX(6, ESP_FUNC_S31_LEDC0_CH0_ID)>,
+						<ESP_PINMUX(7, ESP_FUNC_S31_LEDC0_CH1_ID)>;
+
+					bias-disable;
+					drive-strength = <10>;
+				};
 			};
 		};
 
@@ -349,6 +359,22 @@
 		hp_alive_sys: syscon@20589000 {
 			compatible = "esp,esp32s31-hp-alive-sys", "syscon";
 			reg = <0x20589000 0x100>;
+		};
+
+		ledc0: pwm@20392000 {
+			compatible = "esp,esp32s31-ledc";
+			reg = <0x20392000 0x1000>;
+			#pwm-cells = <3>;
+			clocks = <&clk ESP_S31_CLK_LEDC0>,
+				 <&clk ESP_S31_CLK_LEDC0_APB>;
+			clock-names = "core", "apb";
+			assigned-clocks = <&clk ESP_S31_CLK_LEDC0>;
+			assigned-clock-parents = <&xtal_clk>;
+			resets = <&rst ESP_S31_RST_LEDC0>;
+			reset-names = "ledc";
+			pinctrl-names = "default";
+			pinctrl-0 = <&frontlight_pins>;
+			status = "okay";
 		};
 
 		i2c0: i2c@20385000 {
@@ -508,5 +534,15 @@
 			#address-cells = <1>;
 			#size-cells = <1>;
 		};
+	};
+
+	frontlight {
+		compatible = "metalio,frontlight";
+		pwms = <&ledc0 0 50000 0>,
+		       <&ledc0 1 50000 0>;
+		pwm-names = "cool", "warm";
+		max-duty-percent = <10>;
+		default-brightness = <40>;
+		default-warmth = <50>;
 	};
 };

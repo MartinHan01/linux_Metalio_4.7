@@ -26,7 +26,11 @@
 #define ESP_S31_RST_PCNT1	6
 /* SDMMC controller reset (CNNT_SYS HP_SDMMC_CTRL) */
 #define ESP_S31_RST_SDMMC	7
+/* LEDC0 reset (HP_SYS_CLKRST LEDC_CTRL0) */
+#define ESP_S31_RST_LEDC0	8
+/* LEDC1 reset (HP_SYS_CLKRST LEDC_CTRL0) */
+#define ESP_S31_RST_LEDC1	9
 
-#define ESP_S31_RST_NUM		8
+#define ESP_S31_RST_NUM		10
 
 #endif /* ESP32S31_RESET_H */

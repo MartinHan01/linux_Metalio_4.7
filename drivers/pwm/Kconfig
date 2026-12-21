@@ -239,6 +239,14 @@ config PWM_DWC
 	  To compile this driver as a module, choose M here: the module
 	  will be called pwm-dwc.
 
+config PWM_ESP32S31
+	tristate "Espressif ESP32-S31 LEDC PWM support"
+	depends on ARCH_ESPRESSIF || COMPILE_TEST
+	depends on OF
+	help
+	  Generic PWM framework driver for the LEDC controller found on
+	  Espressif ESP32-S31 SoCs.
+
 config PWM_EP93XX
 	tristate "Cirrus Logic EP93xx PWM support"
 	depends on ARCH_EP93XX || COMPILE_TEST

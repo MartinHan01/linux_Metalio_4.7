@@ -25,6 +25,7 @@
 #define ESP32S31_HP_CLKRST_I2C0_CTRL0	0x0dc
 #define ESP32S31_HP_CLKRST_I2C1_CTRL0	0x0e0
 #define ESP32S31_HP_CLKRST_IOMUX_CTRL0	0x15c
+#define ESP32S31_HP_CLKRST_LEDC_CTRL0	0x148
 #define ESP32S31_HP_CLKRST_PCNT_CTRL0	0x138
 #define ESP32S31_HP_CLKRST_SDIO_HOST_CTRL0	0x0c0
 
@@ -61,6 +62,8 @@
 #define ESP32S31_RC_FAST_RATE			17500000
 /* Firmware-owned fixed-frequency output derived from BBPLL. */
 #define ESP32S31_PLL_F240M_RATE			240000000
+/* Fixed 80 MHz PLL output used by LEDC. */
+#define ESP32S31_PLL_F80M_RATE			80000000
 
 /*
  * Field layout shared by the IO_MUX and both I2C control registers, and named
@@ -92,6 +95,16 @@
 /* HP_SYS_CLKRST SDIO host clock controls */
 #define ESP32S31_SDMMC_SYS_CLK_EN		BIT(0)
 
+/* HP_SYS_CLKRST LEDC_CTRL0 */
+#define ESP32S31_LEDC0_APB_CLK_EN	BIT(0)
+#define ESP32S31_LEDC0_RST_EN		BIT(1)
+#define ESP32S31_LEDC0_CLK_SRC_SEL	GENMASK(4, 3)
+#define ESP32S31_LEDC0_CLK_EN		BIT(5)
+#define ESP32S31_LEDC1_APB_CLK_EN	BIT(6)
+#define ESP32S31_LEDC1_RST_EN		BIT(7)
+#define ESP32S31_LEDC1_CLK_SRC_SEL	GENMASK(10, 9)
+#define ESP32S31_LEDC1_CLK_EN		BIT(11)
+
 /* HP_SYS_CLKRST USB_OTGHS_CTRL0 */
 #define ESP32S31_HP_CLKRST_USB_OTGHS_CTRL0	0x0ac
 #define ESP32S31_USB_OTGHS_APB_CLK_EN		BIT(0)
@@ -109,7 +122,7 @@
 #define ESP32S31_CLK_MAP_CNNT_SYS	1
 #define ESP32S31_CLK_NUM_MAPS		2
 
-#define ESP32S31_CLK_MAX_PARENTS	2
+#define ESP32S31_CLK_MAX_PARENTS	3
 #define ESP32S31_CLK_PARENT_FW		U16_MAX
 
 struct esp_clk_desc {
@@ -394,6 +407,27 @@ static const struct clk_ops esp_clk_ops_mux_gate_div = {
 	.set_parent = esp_clk_set_parent,
 };
 
+static unsigned long esp_clk_recalc_rate_mux(struct clk_hw *hw,
+					     unsigned long parent_rate)
+{
+	return parent_rate;
+}
+
+static int esp_clk_determine_rate_mux(struct clk_hw *hw,
+				      struct clk_rate_request *req)
+{
+	return clk_mux_determine_rate_flags(hw, req, 0);
+}
+
+static const struct clk_ops esp_clk_ops_mux_gate = {
+	.prepare = esp_clk_prepare,
+	.unprepare = esp_clk_unprepare,
+	.recalc_rate = esp_clk_recalc_rate_mux,
+	.determine_rate = esp_clk_determine_rate_mux,
+	.get_parent = esp_clk_get_parent,
+	.set_parent = esp_clk_set_parent,
+};
+
 /*
  * Firmware parents are named against the provider node's "clock-names".
  * parent_ids replaces an entry with another output of this provider. Both are
@@ -409,6 +443,7 @@ static const char * const esp32s31_emac_ref_parents[] = { "mpll" };
 static const char * const esp32s31_emac_ptp_parents[] = { "xtal" };
 static const char * const esp32s31_usb_otghs_bus_parents[] = { "xtal" };
 static const char * const esp32s31_usb_otghs_phyref_parents[] = { "xtal" };
+static const char * const esp32s31_ledc_parents[] = { "xtal", "rc_fast", "pll_f80m" };
 
 static const u16 esp32s31_apb_parent_ids[] = {
 	ESP_S31_CLK_APB,
@@ -421,6 +456,12 @@ static const u16 esp32s31_mpll_parent_ids[] = {
 static const u16 esp32s31_i2c_parent_ids[] = {
 	ESP32S31_CLK_PARENT_FW,
 	ESP_S31_CLK_RC_FAST,
+};
+
+static const u16 esp32s31_ledc_parent_ids[] = {
+	ESP32S31_CLK_PARENT_FW,
+	ESP_S31_CLK_RC_FAST,
+	ESP_S31_CLK_PLL_F80M,
 };
 
 static const struct esp_clk_desc esp32s31_clk_descs[] = {
@@ -539,12 +580,47 @@ static const struct esp_clk_desc esp32s31_clk_descs[] = {
 		.parent_ids = esp32s31_apb_parent_ids,
 		.num_parents = ARRAY_SIZE(esp32s31_apb_parent_ids),
 	},
+	[ESP_S31_CLK_LEDC0_APB] = {
+		.name = "ledc0_apb",
+		.reg = ESP32S31_HP_CLKRST_LEDC_CTRL0,
+		.gate = ESP32S31_LEDC0_APB_CLK_EN,
+		.parent_ids = esp32s31_apb_parent_ids,
+		.num_parents = ARRAY_SIZE(esp32s31_apb_parent_ids),
+	},
+	[ESP_S31_CLK_LEDC0] = {
+		.name = "ledc0",
+		.reg = ESP32S31_HP_CLKRST_LEDC_CTRL0,
+		.gate = ESP32S31_LEDC0_CLK_EN,
+		.mux = ESP32S31_LEDC0_CLK_SRC_SEL,
+		.parents = esp32s31_ledc_parents,
+		.parent_ids = esp32s31_ledc_parent_ids,
+		.num_parents = ARRAY_SIZE(esp32s31_ledc_parents),
+	},
+	[ESP_S31_CLK_LEDC1_APB] = {
+		.name = "ledc1_apb",
+		.reg = ESP32S31_HP_CLKRST_LEDC_CTRL0,
+		.gate = ESP32S31_LEDC1_APB_CLK_EN,
+		.parent_ids = esp32s31_apb_parent_ids,
+		.num_parents = ARRAY_SIZE(esp32s31_apb_parent_ids),
+	},
+	[ESP_S31_CLK_LEDC1] = {
+		.name = "ledc1",
+		.reg = ESP32S31_HP_CLKRST_LEDC_CTRL0,
+		.gate = ESP32S31_LEDC1_CLK_EN,
+		.mux = ESP32S31_LEDC1_CLK_SRC_SEL,
+		.parents = esp32s31_ledc_parents,
+		.parent_ids = esp32s31_ledc_parent_ids,
+		.num_parents = ARRAY_SIZE(esp32s31_ledc_parents),
+	},
 };
 
 static const struct clk_ops *esp_clk_pick_ops(const struct esp_clk_desc *desc)
 {
-	if (desc->mux)
+	if (desc->mux && desc->div)
 		return &esp_clk_ops_mux_gate_div;
+
+	if (desc->mux)
+		return &esp_clk_ops_mux_gate;
 
 	if (desc->div)
 		return &esp_clk_ops_gate_div;
@@ -657,6 +733,13 @@ static int esp_clk_register_roots(struct device *dev,
 				     "failed to register pll_f240m\n");
 	clk_data->hws[ESP_S31_CLK_PLL_F240M] = hw;
 
+	hw = devm_clk_hw_register_fixed_rate(dev, "pll_f80m", NULL, 0,
+					     ESP32S31_PLL_F80M_RATE);
+	if (IS_ERR(hw))
+		return dev_err_probe(dev, PTR_ERR(hw),
+				     "failed to register pll_f80m\n");
+	clk_data->hws[ESP_S31_CLK_PLL_F80M] = hw;
+
 	ret = esp_clk_register_root(dev, clk_data, hp_sys_clkrst,
 				    lp_aon_clkrst, ESP_S31_CLK_HP_ROOT,
 				    "hp_root", ESP32S31_ROOT_HP, hp_parents,
@@ -735,6 +818,9 @@ static int esp_clk_probe(struct platform_device *pdev)
 		struct clk_parent_data parent_data[ESP32S31_CLK_MAX_PARENTS] = { };
 		struct clk_init_data init = { };
 		struct esp_clk *esp_clk;
+
+		if (!desc->name)
+			continue;
 
 		esp_clk = devm_kzalloc(dev, sizeof(*esp_clk), GFP_KERNEL);
 		if (!esp_clk)

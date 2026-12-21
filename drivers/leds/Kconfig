@@ -652,6 +652,16 @@ config LEDS_DAC124S085
 	  This option enables support for DAC124S085 SPI DAC from NatSemi,
 	  which can be used to control up to four LEDs.
 
+config LEDS_METALIO_FRONTLIGHT
+	tristate "Metalio E-Ink4-Plus cool/warm frontlight"
+	depends on LEDS_CLASS
+	depends on PWM
+	depends on OF
+	help
+	  Dual-channel cool/warm frontlight driver for the Metalio E-Ink4-Plus
+	  board. It drives the two YX6016N PWM inputs and exposes brightness,
+	  warmth and channel selection through the LED class device.
+
 config LEDS_PWM
 	tristate "PWM driven LED Support"
 	depends on LEDS_CLASS
